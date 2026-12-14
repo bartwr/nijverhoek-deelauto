@@ -11,6 +11,13 @@ import {
 	parseDateTimeInTimeZone,
 } from '@/lib/zoned-time'
 
+/**
+ * Public web key from the mijn.deelauto.nl JavaScript. Firebase requires it
+ * on `accounts:signInWithPassword` to identify project `tmf-twtqebiuvga`.
+ * It does not log anyone in and it does not open the reservation database.
+ * Reading reservations still needs `DEELAUTO_EMAIL` and `DEELAUTO_PASSWORD`.
+ * Set `DEELAUTO_FIREBASE_API_KEY` to override this value.
+ */
 const FIREBASE_API_KEY = 'AIzaSyCHSDYp-8vnfwP2xk1xtoKBCwAbfRb2xg4'
 const DATABASE_URL =
 	'https://tmf-twtqebiuvga-default-rtdb.europe-west1.firebasedatabase.app'
