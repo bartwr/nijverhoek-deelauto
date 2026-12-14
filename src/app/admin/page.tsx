@@ -9,6 +9,14 @@ interface AdminUser {
 	expiresAt: number
 }
 
+interface NamedFeedStatus {
+	success: boolean
+	reservationCount?: number
+	renterCount?: number
+	generatedAt?: string
+	error?: string
+}
+
 interface ReservationFeedStatus {
 	success: boolean
 	feedUrl: string | null
@@ -17,6 +25,8 @@ interface ReservationFeedStatus {
 	firstStart?: string | null
 	lastEnd?: string | null
 	error?: string
+	namedFeedUrl?: string | null
+	namedFeed?: NamedFeedStatus
 }
 
 interface BunqAccountSummary {
@@ -154,6 +164,7 @@ export default function AdminPage() {
 	const [feedStatus, setFeedStatus] = useState<ReservationFeedStatus | null>(null)
 	const [isCheckingFeed, setIsCheckingFeed] = useState(false)
 	const [isFeedUrlCopied, setIsFeedUrlCopied] = useState(false)
+	const [isNamedFeedUrlCopied, setIsNamedFeedUrlCopied] = useState(false)
 	const [bunqStatus, setBunqStatus] = useState<BunqStatus | null>(null)
 	const [isCheckingBunq, setIsCheckingBunq] = useState(false)
 	const [isRegisteringIp, setIsRegisteringIp] = useState(false)
@@ -355,13 +366,16 @@ export default function AdminPage() {
 		}
 	}
 
-	const handleCopyFeedUrl = async () => {
-		if (!feedStatus?.feedUrl) return
-
+	const handleCopyFeedUrl = async (url: string, named = false) => {
 		try {
-			await navigator.clipboard.writeText(feedStatus.feedUrl)
-			setIsFeedUrlCopied(true)
-			setTimeout(() => setIsFeedUrlCopied(false), 2000)
+			await navigator.clipboard.writeText(url)
+			if (named) {
+				setIsNamedFeedUrlCopied(true)
+				setTimeout(() => setIsNamedFeedUrlCopied(false), 2000)
+			} else {
+				setIsFeedUrlCopied(true)
+				setTimeout(() => setIsFeedUrlCopied(false), 2000)
+			}
 		} catch (error) {
 			console.error('Error copying feed URL:', error)
 		}
@@ -697,13 +711,13 @@ export default function AdminPage() {
 						</h3>
 					</div>
 					<p className="text-gray-600 dark:text-gray-300 mb-6 leading-relaxed">
-						Abonneer je agenda op deze link om alle reserveringen van de deelauto te zien. De reserveringen komen live uit de Deelauto (TMF) API.
+						Abonneer je agenda op een van deze links. De eerste toont alleen of de auto bezet is. De tweede logt in op mijn.deelauto.nl en zet de naam van de huurder in de afspraak.
 					</p>
 
 					{feedStatus?.feedUrl && (
 						<div className="mb-4">
 							<label htmlFor="feedUrl" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-								Feed-URL (deel alleen met mede-gebruikers)
+								Zonder namen (deel alleen met mede-gebruikers)
 							</label>
 							<div className="flex flex-col sm:flex-row gap-2">
 								<input
@@ -715,12 +729,46 @@ export default function AdminPage() {
 								/>
 								<button
 									type="button"
-									onClick={handleCopyFeedUrl}
+									onClick={() => handleCopyFeedUrl(feedStatus.feedUrl as string)}
 									className="px-6 py-3 bg-gray-500 hover:bg-gray-600 text-white font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap"
 								>
 									{isFeedUrlCopied ? 'Gekopieerd' : 'Kopieer'}
 								</button>
 							</div>
+						</div>
+					)}
+
+					{feedStatus?.namedFeedUrl && (
+						<div className="mb-4">
+							<label htmlFor="namedFeedUrl" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+								Met namen (deel alleen met mede-gebruikers)
+							</label>
+							<div className="flex flex-col sm:flex-row gap-2">
+								<input
+									id="namedFeedUrl"
+									type="text"
+									readOnly
+									value={feedStatus.namedFeedUrl}
+									className="flex-1 rounded-lg px-4 py-3 border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 font-mono text-xs"
+								/>
+								<button
+									type="button"
+									onClick={() => handleCopyFeedUrl(feedStatus.namedFeedUrl as string, true)}
+									className="px-6 py-3 bg-gray-500 hover:bg-gray-600 text-white font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+								>
+									{isNamedFeedUrlCopied ? 'Gekopieerd' : 'Kopieer'}
+								</button>
+							</div>
+							{feedStatus.namedFeed?.success && (
+								<p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+									{feedStatus.namedFeed.reservationCount} reserveringen, waarvan {feedStatus.namedFeed.renterCount} met een naam.
+								</p>
+							)}
+							{feedStatus.namedFeed && !feedStatus.namedFeed.success && feedStatus.namedFeed.error && (
+								<p className="mt-2 text-sm text-red-700 dark:text-red-400">
+									{feedStatus.namedFeed.error}
+								</p>
+							)}
 						</div>
 					)}
 
